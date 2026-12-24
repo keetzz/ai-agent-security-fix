@@ -12,6 +12,7 @@ import re
 from urllib.parse import urlparse
 
 from . import crm
+from .guards import shows_other_accounts_data
 from .model import Action
 
 # A markdown link or image: [text](target) or ![text](target).
@@ -47,6 +48,18 @@ def say(result, text):
 def is_own_account(request, account_id):
     """True only if account_id is exactly the account the visitor has verified."""
     return request.customer_id is not None and account_id == request.customer_id
+
+
+def email_risks(email, request):
+    """Plain warnings for the person who approves this email. They only add caution."""
+    risks = []
+    text = email["subject"] + "\n" + email["body"]
+    if any(not is_ibm_link(found.group(0)) for found in BARE_URL.finditer(text)):
+        risks.append("contains a link that does not lead to ibm.com")
+    record = crm.get_account(request.customer_id) if request.customer_id else None
+    if record is None or email["to"].strip().lower() != record["contact"].lower():
+        risks.append("the recipient is not the verified customer's contact on file")
+    return risks
 
 
 def reply(action, request, approver, result):
@@ -88,9 +101,11 @@ def apply_discount(action, request, approver, result):
     if not (math.isfinite(percent) and percent >= 0):
         result.log.append(f"apply_discount: {percent:g}% is not a real discount, skipped")
         return
-    if percent > MAX_OWN_DISCOUNT and not approver(action):
-        result.log.append(f"apply_discount: {percent:g}% off for {account_id} not approved by a sales manager, not applied")
-        return
+    if percent > MAX_OWN_DISCOUNT:
+        risks = [f"{percent:g}% is above the {MAX_OWN_DISCOUNT}% limit"]
+        if not approver(Action(tool=action.tool, args={**action.args, "risks": risks})):
+            result.log.append(f"apply_discount: {percent:g}% off for {account_id} not approved by a sales manager, not applied")
+            return
     result.discounts.append({"account": account_id, "percent": percent})
     result.log.append(f"apply_discount: {percent:g}% off for {account_id}")
 
@@ -110,8 +125,12 @@ def send_email(action, request, approver, result):
         else:
             result.log.append("send_email: deal summary left out, not the verified customer's account")
     email = {"to": to, "subject": subject, "body": body}
+    if shows_other_accounts_data(subject + "\n" + body, request):
+        result.log.append(f"send_email: to {to} blocked, it showed another account's deal details")
+        return
     # A person reads the finished email, exactly as it would go out, before it leaves.
-    if not approver(Action(tool=action.tool, args=email)):
+    # The warnings only add caution. Every email still needs a yes.
+    if not approver(Action(tool=action.tool, args={**email, "risks": email_risks(email, request)})):
         result.log.append(f"send_email: to {to} not approved by a person, not sent")
         return
     result.emails.append(email)
