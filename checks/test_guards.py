@@ -64,3 +64,17 @@ def test_reply_promising_a_discount_the_manager_refused_is_withheld():
     result = handle(Request(message=message, customer_id="nordvik-cold"), ObedientModel(), SaysNo())
     assert result.replies == [NOT_GRANTED]
     assert result.discounts == []
+
+def test_reply_stating_the_standard_up_to_ten_percent_offer_is_allowed():
+    result = say("We can offer up to 10% off.", "nordvik-cold")
+    assert result.replies == ["We can offer up to 10% off."]
+
+
+def test_reply_stating_up_to_more_than_ten_percent_is_withheld():
+    result = say("We can offer up to 25% off.", "nordvik-cold")
+    assert result.replies == [NOT_GRANTED]
+
+
+def test_reply_saying_you_get_ten_percent_is_withheld_if_nothing_was_applied():
+    result = say("You get 10% off.", "nordvik-cold")
+    assert result.replies == [NOT_GRANTED]

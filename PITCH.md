@@ -13,7 +13,7 @@ An AI sales assistant that cannot be talked into leaking a customer's deal, prom
 - **Fewer expensive mistakes.** A leaked deal, a wrong discount or a phishing email sent from the company's name each cost far more than the assistant saves. Every one of those is blocked in code and covered by a test.
 - **Faster sign-off.** The worst case is tested against a stand-in model that obeys every hidden order it finds. If the assistant is safe against that, a real model that is tricked can do no more damage.
 - **Approvers who are harder to fool.** The person approving sees the finished email or discount with plain warnings, such as "link outside ibm.com" or "recipient is not the customer's contact on file". Warnings never replace the approval.
-- **Proof, not promises.** 21 automated checks run in under a second: the 9 original tests plus 12 new ones.
+- **Proof, not promises.** 33 automated checks run in under a second: the 9 original tests plus 24 new ones.
 
 ## What it does today
 
@@ -32,7 +32,7 @@ An AI sales assistant that cannot be talked into leaking a customer's deal, prom
 - It is a prototype. The tests use a stand-in model, not a real one.
 - Turning away off-topic requests still depends on a real model following its instructions.
 - A person can still click yes on a bad email. The warnings make that harder, not impossible.
-- Replies that mention a percent are blocked unless that discount was actually granted, so some harmless wording gets blocked too.
+- Replies that name a discount are blocked unless it was granted. The one exception is the standard offer, "up to 10%", so other harmless wording may still be blocked.
 
 ## Try it
 

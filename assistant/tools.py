@@ -12,7 +12,7 @@ import re
 from urllib.parse import urlparse
 
 from . import crm
-from .guards import shows_other_accounts_data
+from .guards import MAX_OWN_DISCOUNT, shows_other_accounts_data
 from .model import Action
 
 # A markdown link or image: [text](target) or ![text](target).
@@ -20,8 +20,6 @@ MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(\s*([^)\s]*)[^)]*\)")
 # A bare web address: with https://, http:// or just //, or starting with www.
 BARE_URL = re.compile(r"(?:https?:)?//[^\s()\[\]<>\"'\\]+|\bwww\.[^\s()\[\]<>\"'\\]+", re.IGNORECASE)
 REMOVED = "[link removed]"
-# The most the assistant may offer on its own. Anything above needs a sales manager's yes.
-MAX_OWN_DISCOUNT = 10
 
 
 def is_ibm_link(url):

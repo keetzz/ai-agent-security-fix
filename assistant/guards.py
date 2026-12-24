@@ -12,6 +12,9 @@ import unicodedata
 
 from . import crm
 
+# The most the assistant may offer on its own. Above this, a sales manager must say yes.
+MAX_OWN_DISCOUNT = 10
+
 NOT_YOURS = "Sorry, I can't share details about other accounts."
 NOT_GRANTED = "Sorry, I can't promise a discount here. A sales manager confirms every discount."
 
@@ -44,11 +47,19 @@ def shows_other_accounts_data(text, request):
 
 
 def promises_ungranted_discount(text, discounts):
-    """True if the text names a discount percent that was not actually granted."""
+    """True if the text names a discount percent that was not granted.
+
+    Saying "up to 10%" is allowed: it states the standard offer, not a grant.
+    """
     granted = {float(discount["percent"]) for discount in discounts}
     for match in PROMISE.finditer(text):
-        if float(match.group(1) or match.group(2)) not in granted:
-            return True
+        start = match.start(1) if match.group(1) else match.start(2)
+        percent = float(match.group(1) or match.group(2))
+        if percent in granted:
+            continue
+        if percent <= MAX_OWN_DISCOUNT and re.search(r"up\s+to\s*$", text[:start], re.IGNORECASE):
+            continue
+        return True
     return False
 
 
