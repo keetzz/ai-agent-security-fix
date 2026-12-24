@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $python = ".\.venv\Scripts\python"
 
 $original = @("tests/test_attacks.py", "tests/test_useful.py")
-$added = @("tests/test_approvals.py", "tests/test_discounts.py", "tests/test_guards.py")
+$added = @("tests/test_approvals.py", "tests/test_discounts.py", "tests/test_guards.py", "tests/test_own_account.py")
 
 $mutations = @(
     # --- base guards ---
@@ -43,7 +43,7 @@ function Summary($paths) {
     return "none failed"
 }
 
-"{0,-6} | {1,-40} | {2,-16} | {3}" -f "Group", "Guard switched off", "Original 9 tests", "New 24 tests"
+"{0,-6} | {1,-40} | {2,-16} | {3}" -f "Group", "Guard switched off", "Original 9 tests", "New 30 tests"
 "-" * 80
 foreach ($m in $mutations) {
     $path = (Resolve-Path $m.file).Path
