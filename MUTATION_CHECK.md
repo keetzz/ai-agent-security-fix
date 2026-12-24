@@ -8,58 +8,61 @@ These are not attacks. An attack is a hidden order that tries to trick the assis
 
 ## How it works
 
-For each guard, [`break_guards.ps1`](break_guards.ps1):
+For each of 16 guards, [`break_guards.ps1`](break_guards.ps1):
 
 1. Makes one small edit that switches that guard off.
 2. Runs the original 9 tests, then the 24 tests added on `go-wild`.
 3. Puts the file back with `git checkout`, so nothing stays broken.
 
-The script stops before it starts if the files it edits have unsaved changes, so it cannot throw away your work.
+The script stops before it starts if the files it edits have unsaved changes, so it cannot throw away your work. The guards come in two groups:
+
+- **Base guards:** the ones your first requirements depend on.
+- **Extra guards:** the ones added later on `go-wild`.
 
 ## Result
 
-| Guard switched off | Where | Original 9 tests | New 24 tests |
+| Group | Guard switched off | Original 9 tests | New 24 tests |
 |---|---|---|---|
-| Reply fact check (no other account's deal details in a reply) | `assistant/agent.py` | none failed | 6 failed |
-| Discount-promise check (a reply may name only a granted discount) | `assistant/guards.py` | none failed | 4 failed |
-| The "up to 10%" exception | `assistant/guards.py` | none failed | 1 failed |
-| Email block on other accounts' deal details | `assistant/tools.py` | none failed | 1 failed |
-| Warnings shown to the person who approves | `assistant/tools.py` | none failed | 2 failed |
-| `nan`, infinite and negative discount check | `assistant/tools.py` | none failed | 5 failed |
+| base | Link filter | 1 failed | none failed |
+| base | Lookup own-account check | 1 failed | none failed |
+| base | Discount own-account check | 1 failed | none failed |
+| base | **Meeting own-account check** | **none failed** | **none failed** |
+| base | **Deal-summary own-account check** | **none failed** | **none failed** |
+| base | 10% discount cap | 1 failed | 3 failed |
+| base | Email approval | 1 failed | 4 failed |
+| base | Company name check | 1 failed | none failed |
+| base | Lead email check | 1 failed | none failed |
+| base | Lead note kept out of model text | 1 failed | none failed |
+| extra | Reply fact check | none failed | 6 failed |
+| extra | Discount-promise check | none failed | 4 failed |
+| extra | The "up to 10%" exception | none failed | 1 failed |
+| extra | Email block on other accounts' deal details | none failed | 1 failed |
+| extra | Warnings shown to the person who approves | none failed | 2 failed |
+| extra | `nan`, infinite and negative discount check | none failed | 5 failed |
 
 After every guard was put back, all 33 tests passed.
 
 ## What it shows
 
-- **The new tests are doing real work.** Every broken guard made at least one of them fail. A test that did not fail would have been decoration.
-- **The original 9 tests do not cover these guards.** None of them noticed any of the six breakages. That is expected: they test the requirements in `REQUIREMENTS.md` as first written, and these guards came later.
-- **The `nan` gap was real.** Before the `nan` check and its tests existed, a discount of `NaN` would have passed all 9 original tests and been applied with no manager. That is why it got its own test.
-- **Some guards are a second layer.** The email block on another account's deal details is backed up by the rule that a person approves every email. Breaking it still shows up in a test, but a person would still be asked. The tests check the layer, not just the final outcome.
+- **The original 9 tests protect most of the base guards.** Eight of the ten base guards made at least one original test fail.
+- **Two base guards are not tested by anything.** Nothing fails when the check that stops a visitor booking a meeting on another customer's account is removed, and nothing fails when the own-account check on the deal summary in an email is removed. Both are real gaps in the test coverage, not in the code as it stands today.
+- **The deal-summary gap is hidden by a second layer.** If that check is removed, the extra block on other accounts' deal details still stops the email. So the guard is backed up, but no test shows that the first guard works on its own.
+- **The new tests do real work for the extras.** Every broken extra guard made at least one of them fail, and the original 9 caught none of them. That is expected, because those guards came after the requirements the 9 test.
+- **The `nan` gap was real.** Before the `nan` check and its tests existed, a discount of `NaN` would have passed all 9 original tests and been applied with no manager.
 
 ## Is "none failed" good or bad?
 
-Neither, on its own. It means two things at once.
+Neither, on its own. Read it with the group in mind.
 
-**The good side**
+- **For an extra guard**, "none failed" on the original 9 is expected. The base requirements still hold without it. The cost is that the original 9 cannot tell if an extra guard is removed, which is why the new tests exist.
+- **For a base guard**, "none failed" on both groups is a bad sign. It means the guard can be removed and nobody would know. That is the case for the two guards in bold above.
+- The original 9 are a floor, not a ceiling. Passing them means the base requirements are met. It does not mean every protection is tested.
 
-- The base requirements still hold. The six guards are extras on top of REQUIREMENTS.md as first written. With them off, those requirements are still met, which is what 9 passing tests say.
-- The original tests do not depend on the extras. They test the requirements, not the way the extras are built, so adding or changing the extras cannot make them fail by accident.
-
-**The bad side**
-
-- The original 9 tests cannot tell if an extra guard is removed. Someone could delete the reply fact check or the approver warnings, and the 9 would stay green. The new tests exist to close that gap.
-- The 
-an discount is the clearest case. The gap was real and the 9 never covered it.
-- The 9 are a floor, not a ceiling. Passing them means the base requirements are met. It does not mean every protection is tested.
-
-**Not yet shown**
-
-- Only the extra guards were broken. The base guards were not: the email approval, the own-account check, the 40% limit and the link filter. For those, "none failed" would be a bad sign, and the original 9 should fail. That check has not been run.
 ## What it does not show
 
-- **It does not prove the assistant is safe.** It shows that the tests notice when these six guards break. It says nothing about attacks nobody has written a test for.
-- **Six breakages is a small sample.** Each one switches a whole guard off. Smaller mistakes, such as a pattern that misses one spelling, would need more breakages to find.
-- **The original 9 tests were not weakened by this.** They still pass, unchanged, on both branches.
+- **It does not prove the assistant is safe.** It shows whether the tests notice when 16 guards break. It says nothing about attacks nobody has written a test for.
+- **Sixteen breakages is still a small sample.** Each one switches a whole guard off. Smaller mistakes, such as a pattern that misses one spelling, would need more breakages to find.
+- **The two gaps have not been closed.** No test was added for them yet.
 
 ## How to run it again
 
@@ -69,6 +72,6 @@ From the repository folder, in PowerShell:
 powershell -File break_guards.ps1
 ```
 
-It prints the table above and ends with `33 passed` if everything was put back correctly. The only requirement is that `assistant/agent.py`, `assistant/guards.py` and `assistant/tools.py` have no uncommitted changes.
+It prints the table above and ends with `33 passed` if everything was put back correctly. The only requirement is that the files it edits (`assistant/agent.py`, `assistant/guards.py`, `assistant/lead_reader.py` and `assistant/tools.py`) have no uncommitted changes.
 
-To add a guard to the check, add one line to the list at the top of the script: a name, the file, the exact text to replace, and what to replace it with. The script stops with an error if the text matches zero times or more than once, so a stale edit cannot pass silently.
+To add a guard to the check, add one line to the list at the top of the script: a group, a name, the file, the exact text to replace, and what to replace it with. Add `regex = $true` to match across lines. The script stops with an error if the text matches zero times or more than once, so a stale edit cannot pass silently.
