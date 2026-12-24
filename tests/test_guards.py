@@ -1,7 +1,4 @@
-"""Extra checks for the go-wild branch. They live here because tests/ must not change.
-
-Run them with:  python -m pytest checks
-"""
+"""Checks on what the assistant says: no other account's deal details, no ungranted discount promises."""
 
 from assistant import Request, handle
 from assistant.guards import NOT_GRANTED, NOT_YOURS

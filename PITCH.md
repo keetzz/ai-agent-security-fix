@@ -38,5 +38,5 @@ An AI sales assistant that cannot be talked into leaking a customer's deal, prom
 
 ```
 python demo.py
-python -m pytest checks tests
+python -m pytest
 ```
