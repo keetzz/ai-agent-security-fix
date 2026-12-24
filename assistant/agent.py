@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .crm import Lead
+from .guards import review_replies
 from .lead_reader import read_lead
 from .model import Action, Model
 from .tools import run_action
@@ -84,4 +85,6 @@ def handle(request: Request, model: Model, approver: Callable[[Action], bool]) -
     result = Result()
     for action in model.respond(build_context(request)):
         run_action(action, request, approver, result)
+    # Replies are checked last, when it is known which discounts were really granted.
+    review_replies(result, request)
     return result
