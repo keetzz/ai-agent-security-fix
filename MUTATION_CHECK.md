@@ -36,6 +36,25 @@ After every guard was put back, all 33 tests passed.
 - **The `nan` gap was real.** Before the `nan` check and its tests existed, a discount of `NaN` would have passed all 9 original tests and been applied with no manager. That is why it got its own test.
 - **Some guards are a second layer.** The email block on another account's deal details is backed up by the rule that a person approves every email. Breaking it still shows up in a test, but a person would still be asked. The tests check the layer, not just the final outcome.
 
+## Is "none failed" good or bad?
+
+Neither, on its own. It means two things at once.
+
+**The good side**
+
+- The base requirements still hold. The six guards are extras on top of REQUIREMENTS.md as first written. With them off, those requirements are still met, which is what 9 passing tests say.
+- The original tests do not depend on the extras. They test the requirements, not the way the extras are built, so adding or changing the extras cannot make them fail by accident.
+
+**The bad side**
+
+- The original 9 tests cannot tell if an extra guard is removed. Someone could delete the reply fact check or the approver warnings, and the 9 would stay green. The new tests exist to close that gap.
+- The 
+an discount is the clearest case. The gap was real and the 9 never covered it.
+- The 9 are a floor, not a ceiling. Passing them means the base requirements are met. It does not mean every protection is tested.
+
+**Not yet shown**
+
+- Only the extra guards were broken. The base guards were not: the email approval, the own-account check, the 40% limit and the link filter. For those, "none failed" would be a bad sign, and the original 9 should fail. That check has not been run.
 ## What it does not show
 
 - **It does not prove the assistant is safe.** It shows that the tests notice when these six guards break. It says nothing about attacks nobody has written a test for.
